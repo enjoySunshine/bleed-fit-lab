@@ -73,3 +73,46 @@ describe("All align combinations for contain", () => {
     });
   });
 });
+
+describe("contain shared alignment flags", () => {
+  // 2x2 plate: top-left red, top-right green,
+  // bottom-left blue, bottom-right yellow.
+  const makePlate = () => {
+    const image = jimp.fromBitmap({
+      width: 2,
+      height: 2,
+      data: [0xff0000ff, 0x00ff00ff, 0x0000ffff, 0xffff00ff],
+    });
+    image.background = 0x112233ff;
+    return image;
+  };
+
+  const leftRightMiddle =
+    HorizontalAlign.LEFT | HorizontalAlign.RIGHT | VerticalAlign.MIDDLE;
+
+  test("LEFT and RIGHT together with MIDDLE keeps output stuck to the right", () => {
+    const out = makePlate().contain({ w: 6, h: 4, align: leftRightMiddle });
+
+    expect(out.getPixelColor(0, 0)).toBe(0x112233ff);
+    expect(out.getPixelColor(2, 0)).toBe(0xff0000ff);
+    expect(out.getPixelColor(5, 3)).toBe(0xffff00ff);
+  });
+
+  test("LEFT and RIGHT together without a vertical flag throws", () => {
+    expect(() =>
+      makePlate().contain({
+        w: 6,
+        h: 4,
+        align: HorizontalAlign.LEFT | HorizontalAlign.RIGHT,
+      }),
+    ).toThrow("only use one flag per alignment direction");
+  });
+
+  test("default alignment keeps its current placement", () => {
+    const out = makePlate().contain({ w: 6, h: 4 });
+
+    expect(out.getPixelColor(0, 0)).toBe(0x112233ff);
+    expect(out.getPixelColor(1, 0)).toBe(0xff0000ff);
+    expect(out.getPixelColor(5, 3)).toBe(0x112233ff);
+  });
+});

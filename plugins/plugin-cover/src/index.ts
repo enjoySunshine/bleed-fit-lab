@@ -1,5 +1,5 @@
 import { JimpClass } from "@jimp/types";
-import { VerticalAlign, HorizontalAlign } from "@jimp/core";
+import { VerticalAlign, HorizontalAlign, parseAlign } from "@jimp/core";
 import { ResizeStrategy, methods as resizeMethods } from "@jimp/plugin-resize";
 import { methods as cropMethods } from "@jimp/plugin-crop";
 import { z } from "zod";
@@ -36,21 +36,7 @@ export const methods = {
       align = HorizontalAlign.CENTER | VerticalAlign.MIDDLE,
       mode,
     } = CoverOptionsSchema.parse(options);
-    const hbits = align & ((1 << 3) - 1);
-    const vbits = align >> 3;
-
-    // check if more flags than one is in the bit sets
-    if (
-      !(
-        (hbits !== 0 && !(hbits & (hbits - 1))) ||
-        (vbits !== 0 && !(vbits & (vbits - 1)))
-      )
-    ) {
-      throw new Error("only use one flag per alignment direction");
-    }
-
-    const alignH = hbits >> 1; // 0, 1, 2
-    const alignV = vbits >> 1; // 0, 1, 2
+    const { alignH, alignV } = parseAlign(align);
 
     const f =
       w / h > image.bitmap.width / image.bitmap.height

@@ -13,6 +13,42 @@ export enum VerticalAlign {
 }
 
 /**
+ * Parse an alignment bitmask into per-axis multipliers, shared by `cover`
+ * and `contain` so both read the same flag bits. The horizontal flags live
+ * in the low three bits, the vertical flags in the bits above them.
+ *
+ * The returned multipliers are 0 (start), 1 (center) or 2 (end) and are
+ * applied to half of the leftover space.
+ *
+ * Note: historically this only throws when *neither* direction carries
+ * exactly one flag, so a combination like `LEFT | RIGHT` keeps working as
+ * long as the vertical axis has a single flag (and resolves to the
+ * highest set bit, e.g. right). Existing callers depend on this — do not
+ * tighten the check to one flag per direction.
+ */
+export function parseAlign(align: number) {
+  const hbits = align & ((1 << 3) - 1);
+  const vbits = align >> 3;
+
+  // check if more flags than one is in the bit sets
+  if (
+    !(
+      (hbits !== 0 && !(hbits & (hbits - 1))) ||
+      (vbits !== 0 && !(vbits & (vbits - 1)))
+    )
+  ) {
+    throw new Error("only use one flag per alignment direction");
+  }
+
+  return {
+    /** horizontal multiplier: 0 left, 1 center, 2 right */
+    alignH: hbits >> 1, // 0, 1, 2
+    /** vertical multiplier: 0 top, 1 middle, 2 bottom */
+    alignV: vbits >> 1, // 0, 1, 2
+  };
+}
+
+/**
  * How to blend two images together
  */
 export enum BlendMode {

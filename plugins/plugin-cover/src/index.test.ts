@@ -72,3 +72,42 @@ describe("All align combinations for cover", () => {
     });
   });
 });
+
+describe("cover shared alignment flags", () => {
+  // 2x2 plate: top-left red, top-right green,
+  // bottom-left blue, bottom-right yellow.
+  const makePlate = () =>
+    jimp.fromBitmap({
+      width: 2,
+      height: 2,
+      data: [0xff0000ff, 0x00ff00ff, 0x0000ffff, 0xffff00ff],
+    });
+
+  const leftRightMiddle =
+    HorizontalAlign.LEFT | HorizontalAlign.RIGHT | VerticalAlign.MIDDLE;
+
+  test("LEFT and RIGHT together with MIDDLE keeps its current crop", () => {
+    const out = makePlate().cover({ w: 4, h: 6, align: leftRightMiddle });
+
+    expect(out.getPixelColor(0, 0)).toBe(0xaa5500ff);
+    expect(out.getPixelColor(2, 0)).toBe(0x00ff00ff);
+    expect(out.getPixelColor(2, 5)).toBe(0xffff00ff);
+  });
+
+  test("LEFT and RIGHT together without a vertical flag throws", () => {
+    expect(() =>
+      makePlate().cover({
+        w: 4,
+        h: 6,
+        align: HorizontalAlign.LEFT | HorizontalAlign.RIGHT,
+      }),
+    ).toThrow("only use one flag per alignment direction");
+  });
+
+  test("default alignment keeps its current crop", () => {
+    const out = makePlate().cover({ w: 4, h: 6 });
+
+    expect(out.getPixelColor(0, 0)).toBe(0xff0000ff);
+    expect(out.getPixelColor(0, 5)).toBe(0x0000ffff);
+  });
+});
